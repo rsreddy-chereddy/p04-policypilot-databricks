@@ -1,0 +1,4 @@
+langgraph>=0.2
+databricks-langchain>=0.1
+databricks-vectorsearch>=0.40
+streamlit>=1.36

@@ -1,0 +1,6 @@
+# local development / tests (the app's own runtime deps are in app/requirements.txt)
+langgraph>=0.2
+databricks-sdk>=0.30
+databricks-vectorsearch>=0.40
+databricks-langchain>=0.1
+pytest>=8

@@ -1,0 +1,28 @@
+resources:
+  jobs:
+    policypilot_pipeline:
+      name: policypilot-pipeline-${bundle.target}
+      tasks:
+        - task_key: setup_uc
+          notebook_task:
+            notebook_path: ../src/notebooks/00_setup_unity_catalog.py
+            base_parameters: {catalog: "${var.catalog}", schema: "${var.schema}"}
+        - task_key: ingest
+          depends_on: [{task_key: setup_uc}]
+          notebook_task:
+            notebook_path: ../src/notebooks/01_ingest_bronze_silver.py
+            base_parameters: {catalog: "${var.catalog}", schema: "${var.schema}"}
+        - task_key: vector_index
+          depends_on: [{task_key: ingest}]
+          notebook_task:
+            notebook_path: ../src/notebooks/02_vector_search_index.py
+            base_parameters: {catalog: "${var.catalog}", schema: "${var.schema}", vs_endpoint: "${var.vs_endpoint}"}
+        - task_key: ai_gateway
+          depends_on: [{task_key: setup_uc}]
+          notebook_task:
+            notebook_path: ../src/notebooks/03_ai_gateway.py
+            base_parameters: {catalog: "${var.catalog}", schema: "${var.schema}", llm_endpoint: "${var.llm_endpoint}"}
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"   # nightly re-ingest; the Delta Sync index picks up changes
+        timezone_id: Asia/Kolkata
+        pause_status: PAUSED

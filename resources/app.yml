@@ -1,0 +1,16 @@
+resources:
+  apps:
+    policypilot_app:
+      name: policypilot-${bundle.target}
+      description: PolicyPilot agentic RAG over insurance/bank policies
+      source_code_path: ../app
+      resources:
+        - name: llm-endpoint
+          serving_endpoint:
+            name: ${var.llm_endpoint}
+            permission: CAN_QUERY
+        - name: vs-index
+          uc_securable:
+            securable_full_name: ${var.catalog}.${var.schema}.policy_chunks_index
+            securable_type: TABLE
+            permission: SELECT

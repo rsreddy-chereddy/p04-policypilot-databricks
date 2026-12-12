@@ -1,0 +1,43 @@
+# CI/CD with GitHub OIDC -> Azure Entra ID federated credential -> Databricks (no stored secrets).
+# Setup: create an Entra app/service principal, add a federated credential for
+#   repo:<owner>/<repo>:ref:refs/heads/main, add the SP to the Databricks workspace,
+#   set repo variables AZURE_CLIENT_ID, AZURE_TENANT_ID, DATABRICKS_HOST.
+name: policypilot-deploy
+on:
+  # push:
+  #   branches: [main]   # enable after setting the repo variables/secrets
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install langgraph langchain-core pytest
+      - run: cd . && python -m pytest -q tests
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: prod
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_AUTH_TYPE: github-oidc-azure
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle validate -t prod
+      - run: databricks bundle deploy -t prod --var="deploy_sp=${{ vars.AZURE_CLIENT_ID }}"
+      - run: databricks bundle run -t prod policypilot_pipeline
+      - run: databricks bundle run -t prod policypilot_app

@@ -1,0 +1,35 @@
+# Databricks Asset Bundle: `databricks bundle validate -t dev && databricks bundle deploy -t dev`
+bundle:
+  name: policypilot
+
+variables:
+  catalog:
+    default: policypilot
+  schema:
+    default: core
+  vs_endpoint:
+    default: policypilot-vs
+  llm_endpoint:
+    default: policypilot-llm          # serving endpoint wrapped by Unity AI Gateway (see notebook 03)
+  deploy_sp:
+    description: Application ID of the service principal that runs prod (used by GitHub Actions OIDC)
+    default: ""
+
+include:
+  - resources/*.yml
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-XXXXXXXXXXXX.azuredatabricks.net
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-YYYYYYYYYYYY.azuredatabricks.net
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      service_principal_name: ${var.deploy_sp}
+    variables:
+      catalog: policypilot_prod
